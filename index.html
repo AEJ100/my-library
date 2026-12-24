@@ -313,6 +313,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .millie-tag {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.2px;
+    z-index: 10;
+  }
 
   /* 하이라이트 */
   mark {
@@ -508,6 +521,7 @@ window.LOCAL_COVERS = {
   <button class="tab" data-cat="창업_비즈니스">창업</button>
   <button class="tab" data-cat="자기계발">자기계발</button>
   <button class="tab" data-cat="콘텐츠_설계자">콘텐츠</button>
+  <button class="tab" data-cat="source:밀리">📱 밀리</button>
 </div>
 
 <div class="main">
@@ -617,7 +631,7 @@ const BOOKS = [
   {title:'이병철·정주영 사람을 보는 지혜',folder:'자기계발'},
   {title:'일생에 단 한번은 독기를 품어라',folder:'자기계발'},
   {title:'하이엔드 아비투스',folder:'자기계발'},
-  {title:'박태웅의 AI 사회',folder:'자기계발'},
+  {title:'박태웅의 AI 사회',folder:'자기계발',source:'밀리'},
   {title:'회복탄력성',folder:'자기계발'},
   {title:'더 골1',folder:'창업_비즈니스'},
   {title:'비전공자 AI 외주 개발',folder:'창업_비즈니스'},
@@ -876,9 +890,11 @@ function bookCardHtml(b, titleHtml, showFolder) {
   const imgTag = localSrc
     ? `<img class="cover-img loaded" src="${localSrc}" alt="${escape(b.title)}">`
     : `<img class="cover-img" alt="${escape(b.title)}">`;
+  const millieBadge = b.source === '밀리' ? `<div class="millie-tag">밀리</div>` : '';
   return `<div class="book-card${showFolder ? ' search-book-card' : ''}">
     <div class="cover-wrap" data-title="${escape(b.title)}">
       ${imgTag}
+      ${millieBadge}
       <div class="cover-fallback" style="background:${bg}">
         <span class="cover-fallback-emoji">${info.emoji}</span>
         <span class="cover-fallback-title" style="color:${fg}">${escape(b.title)}</span>
@@ -896,7 +912,8 @@ function render() {
   const resultInfo = document.getElementById('resultInfo');
 
   const filtered = BOOKS.filter(b => {
-    const matchFolder = activeFilter === 'all' || b.folder === activeFilter;
+    const matchFolder = activeFilter === 'all' ||
+      (activeFilter.startsWith('source:') ? b.source === activeFilter.slice(7) : b.folder === activeFilter);
     const matchSearch = !q || b.title.toLowerCase().includes(q);
     return matchFolder && matchSearch;
   });
@@ -911,7 +928,7 @@ function render() {
 
   if (q) {
     resultInfo.innerHTML = `<strong>${filtered.length}권</strong> 검색됨`;
-  } else if (activeFilter !== 'all') {
+  } else if (activeFilter !== 'all' && !activeFilter.startsWith('source:')) {
     const info = getFolderInfo(activeFilter);
     resultInfo.innerHTML = `${info.emoji} <strong>${info.label}</strong> · ${filtered.length}권`;
   } else {
@@ -921,6 +938,17 @@ function render() {
   if (q) {
     const cards = filtered.map(b => bookCardHtml(b, highlight(b.title, q), true)).join('');
     container.innerHTML = `<div class="book-grid">${cards}</div>`;
+    initCoverObserver();
+    return;
+  }
+
+  if (activeFilter.startsWith('source:')) {
+    const src = activeFilter.slice(7);
+    resultInfo.innerHTML = `📱 <strong>${src}</strong> · ${filtered.length}권`;
+    const cards = filtered.map(b => bookCardHtml(b, escape(b.title), true)).join('');
+    container.innerHTML = filtered.length
+      ? `<div class="book-grid">${cards}</div>`
+      : `<div class="empty"><div class="empty-icon">📱</div><div class="empty-text">${escape(src)} 책이 없습니다</div></div>`;
     initCoverObserver();
     return;
   }
